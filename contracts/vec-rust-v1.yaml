@@ -3,8 +3,8 @@ metadata:
   created: '2026-05-04'
   author: 'PAIML Engineering'
   description: |
-    Provable contracts for the rust-vector-databases reference workspace
-    (Coursera Rust for Data Engineering c13 — Vector Databases with Rust).
+    Provable contracts for the rag-from-zero companion workspace
+    (RAG From Zero course).
     Eight runtime invariants split four-and-four across the workspace's
     two end-to-end demos:
 
