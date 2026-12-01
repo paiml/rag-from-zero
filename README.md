@@ -56,8 +56,8 @@ pmat query "dispatch" --rank-by pagerank --churn --duplicates --faults -G
 # Coverage gaps as RAG-driven test prioritization
 pmat query --coverage-gaps --rank-by impact --limit 20
 
-# Cross-project search across the workspace index
-pmat query "simd" --include-project ../trueno --include-source
+# Search this workspace for a term (add --include-project <path> to search another checkout)
+pmat query "simd" --include-source
 ```
 
 `pmat query` is the same RAG concepts (encode, index, fuse, rank) applied to source code instead of text — and it's what the course's M2 lessons walk in detail.
