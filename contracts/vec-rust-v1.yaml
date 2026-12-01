@@ -19,7 +19,7 @@ metadata:
     linted by `pv lint contracts/`; each obligation maps to an `assert!`
     call in the corresponding example.
   references:
-    - 'rust-vector-databases README §Provable contracts'
+    - 'rag-from-zero README §Provable contracts'
     - 'paiml/aprender (pv) — provable-contracts CLI'
     - 'data/films.json — the 50-row Sakila fixture every contract reads'
 
@@ -207,7 +207,7 @@ falsification_tests:
 
 qa_gate:
   id: F-VEC-001
-  name: 'Vector Databases with Rust Contract'
+  name: 'RAG From Zero Contract'
   description: 'Eight runtime invariants asserted across the two end-to-end demos in vec-cli/examples (aprender + qdrant).'
   checks:
     - 'aprender_row_count_exact'
