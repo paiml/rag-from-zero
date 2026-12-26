@@ -38,6 +38,7 @@ code-in-text|It prints `900`
 carriage-return|Text\r
 EOF
 try "not a command" comment-only "\`\`\`console\n\$ # nothing\n\`\`\`\n"
+try "not a command" hidden-command "\`\`\`console\n\$ echo ok #\r\$ echo never\nok\n\`\`\`\n"
 try "the quote says three" first-quote-line "> First (\`three\`)\n> second (\`two\`)\n\n$run"
 try "no block after it" quote-at-end "$run\n> Last\n"
 try "no command was run" no-command "# Title\n\n\`\`\`console\n\`\`\`\n"
