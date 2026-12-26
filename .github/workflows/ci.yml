@@ -87,12 +87,9 @@ jobs:
         if: matrix.toolchain == 'stable'
         run: pmat comply
 
-      # The search demo of the course: the same commands again with the same pmat, compared letter by letter. This pmat and this
-      # bashrs are for the demos only; the steps above keep their own versions.
+      # The demos again, compared letter by letter. This pmat and this bashrs are for them only, other steps keep their own.
       - name: Rerun the recorded demos (pmat 3.75.1, bashrs 8.1.0)
         if: matrix.toolchain == 'stable'
-        env:
-          RELEASES: https://github.com/paiml
         run: |
           set -euo pipefail
           mkdir -p target/demo-bin
@@ -102,7 +99,7 @@ jobs:
           do
             read -r repo bin version sum <<< "$tool"
             name="$bin-$version-x86_64-unknown-linux-gnu"
-            curl -sSfL "$RELEASES/$repo/releases/download/$version/$name.tar.gz" -o target/demo-bin/tool.tar.gz
+            curl -sSfL "https://github.com/paiml/$repo/releases/download/$version/$name.tar.gz" -o target/demo-bin/tool.tar.gz
             echo "$sum  target/demo-bin/tool.tar.gz" | sha256sum --check
             tar xzf target/demo-bin/tool.tar.gz -C target/demo-bin --strip-components=1
           done
@@ -112,8 +109,7 @@ jobs:
           { echo '#!/bin/sh'; sed -n 's/^\$ //p' demos/*.md; } > target/demo-bin/shown.sh
           for file in scripts/check-demos.sh scripts/check-demos-test.sh target/demo-bin/shown.sh; do
             bashrs lint --format json "$file" 2>/dev/null | sed -n '/^{/,$p' > target/demo-bin/lint.json || true
-            jq -c '.summary' target/demo-bin/lint.json
-            jq -e '.summary.errors == 0' target/demo-bin/lint.json > /dev/null
+            jq -c .summary target/demo-bin/lint.json | tee /dev/stderr | jq -e ".errors == 0" > /dev/null
           done
           bash scripts/check-demos-test.sh
           bash scripts/check-demos.sh

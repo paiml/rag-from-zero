@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Plants one fault after the other in a small demo: check-demos.sh must refuse each one, and pass the demo without a fault.
 set -euo pipefail
-
 root=$(git rev-parse --show-toplevel)
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
@@ -20,18 +19,29 @@ try() { # WANTED NAME TEXT, with %b signs; WANTED is a part of the message
 
 run='```console\n$ echo one two\none two\n```\n'
 try "1 commands run" good "> First (\`one\`)\n> second (\`two\`)\n\n$run"
-try "a block that is not run" other-block "$run\`\`\`sh\n\$ echo a\nb\n\`\`\`\n"
-try "a block that is not run" blank-behind "$run\`\`\`console \n\$ echo a\nb\n\`\`\`\n"
-try "outside a console block" bare-command "$run\n\$ echo a\nb\n"
-try "outside a console block" indented-command "$run\n    \$ echo a\n    b\n"
-try "carriage return" carriage-return "$run\nText\r\n"
+while IFS='|' read -r name text; do
+  try "form is not known" "$name" "$text\n\n$run"
+done <<'EOF'
+other-block|```sh\n$ echo a\nb\n```
+blank-behind|```console \n$ echo a\nb\n```
+tilde-block|~~~\n$ echo a\nb\n~~~
+bare-command|$ echo a\nb
+indented-command|    $ echo a\n    b
+list-command|- $ echo a
+html-command|<pre>$ echo a</pre>
+block-in-quote|> ```sh\n> $ echo a\n> b\n> ```
+command-in-quote|> $ echo a
+indented-quote|  > First (`900`)
+run-on-quote|> First (`one`)\nand (`900`)
+double-backticks|> First (``900``)
+code-in-text|It prints `900`
+carriage-return|Text\r
+EOF
+try "not a command" comment-only "\`\`\`console\n\$ # nothing\n\`\`\`\n"
 try "the quote says three" first-quote-line "> First (\`three\`)\n> second (\`two\`)\n\n$run"
-try "no block after it" quote-at-end "$run\n> Last (\`three\`)\n"
+try "no block after it" quote-at-end "$run\n> Last\n"
 try "no command was run" no-command "# Title\n\n\`\`\`console\n\`\`\`\n"
 try "not the recorded one" wrong-output "\`\`\`console\n\$ echo a\nb\n\`\`\`\n"
-
-# one good demo beside it does not help a file without a command
 printf '%b' "$run" >"$work/repo/demos/good.md"
 try "no command was run" second-file "# Title\n"
-((failed == 0))
-echo "every planted fault was refused"
+((failed == 0)) && echo "every planted fault was refused"
