@@ -1,6 +1,6 @@
 # How pmat query finds code
 
-Runs at this commit. The search tool is pmat 3.75.1.
+Runs at this commit. The search tool is pmat 3.75.1. Start with the first command: it builds the index.
 
 > First, it cuts the whole repository into pieces: every function and every type. This one has ninety-four. (`94`)
 
@@ -21,6 +21,21 @@ $ pmat query "search films" --limit 200 --format json 2>/dev/null | jq length
 ```console
 $ pmat query "search films" --exclude-tests --limit 200 --format json 2>/dev/null | jq length
 32
+```
+
+pmat leaves out test code (16 pieces) and the two example programs (2):
+
+```console
+$ pmat query "search films" --limit 200 --format json 2>/dev/null >all.json
+$ pmat query "search films" --exclude-tests --limit 200 --format json 2>/dev/null >left.json
+$ jq -r '.[] | "\(.file_path):\(.start_line)"' all.json | sort >all.txt
+$ jq -r '.[] | "\(.file_path):\(.start_line)"' left.json | sort >left.txt
+$ comm -23 all.txt left.txt >gone.txt
+$ grep -c -v /examples/ gone.txt
+16
+$ grep /examples/ gone.txt
+crates/vec-cli/examples/aprender_film_search.rs:16
+crates/vec-cli/examples/qdrant_film_search.rs:24
 ```
 
 > What you get is a short list: the best match first, with its file, its line numbers, and its quality grade. (`run_aprender`, `A+`)

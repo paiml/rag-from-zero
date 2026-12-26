@@ -110,11 +110,12 @@ jobs:
           pmat --version
           # the script, and the commands that the demos show: an error is red, warnings are counted
           { echo '#!/bin/sh'; sed -n 's/^\$ //p' demos/*.md; } > target/demo-bin/shown.sh
-          for file in scripts/check-demos.sh target/demo-bin/shown.sh; do
+          for file in scripts/check-demos.sh scripts/check-demos-test.sh target/demo-bin/shown.sh; do
             bashrs lint --format json "$file" 2>/dev/null | sed -n '/^{/,$p' > target/demo-bin/lint.json || true
             jq -c '.summary' target/demo-bin/lint.json
             jq -e '.summary.errors == 0' target/demo-bin/lint.json > /dev/null
           done
+          bash scripts/check-demos-test.sh
           bash scripts/check-demos.sh
 
       - name: Format

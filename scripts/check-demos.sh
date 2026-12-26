@@ -1,27 +1,39 @@
 #!/usr/bin/env bash
 # Runs every "$" line of demos/*.md in a new copy of this commit and compares what it prints with the file, letter by
-# letter. Each word in backticks in a quote must stand in the output of its block. What was not run is not green.
+# letter. Each word in backticks in a quote must stand in the output of the block after it. What was not run is not green.
+# The exit code of a command does not count, only what it prints.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
-count=0
+total=0
+shown='^[[:space:]]*[$][[:space:]]'
+
+red() {
+  echo "$name: $1" >&2
+  exit 1
+}
 
 for demo in "$root"/demos/*.md; do
   name=$(basename "$demo" .md)
   copy="$work/$name"
+  if grep -q $'\r' "$demo"; then
+    red "a line ends with a carriage return"
+  fi
   git clone --quiet --no-local "$root" "$copy"
   want=()
+  quote=0
   block=0
+  count=0
   printed=""
   : >"$work/$name.new"
-  while IFS= read -r line; do
-    if [[ $block == 1 && $line == "\$ "* ]]; then
-      if ((${#line} > 102)); then
-        echo "$name: a command is longer than 100 characters: $line" >&2
-        exit 1
-      fi
+  while IFS= read -r line || [[ -n $line ]]; do
+    if [[ $block == 0 && $line =~ $shown ]]; then
+      red "a command outside a console block: $line"
+    fi
+    if [[ $line == "\$ "* ]]; then
+      ((${#line} <= 102)) || red "a command is longer than 100 characters: $line"
       printf '%s\n' "$line" >>"$work/$name.new"
       out=$(env -C "$copy" LC_ALL=C TZ=UTC sh -c "${line:2}" 2>&1 </dev/null) || true
       if [[ -n $out ]]; then
@@ -31,33 +43,30 @@ for demo in "$root"/demos/*.md; do
       count=$((count + 1))
       continue
     fi
-    if [[ $line == '```console' ]]; then
+    if [[ $block == 0 && $line == '```console' ]]; then
       block=1
       printed=""
-    elif [[ $line == '```' ]]; then
+    elif [[ $block == 1 && $line == '```' ]]; then
       block=0
+      quote=0
       for word in ${want[@]+"${want[@]}"}; do
-        if [[ " $printed " != *[[:space:]]"$word"[[:space:]]* ]]; then
-          echo "$name: the quote says $word, the output does not" >&2
-          exit 1
-        fi
+        [[ " $printed " == *[[:space:]]"$word"[[:space:]]* ]] || red "the quote says $word, the output does not"
       done
       want=()
+    elif [[ $line =~ ^[[:space:]]*(\`\`\`|~~~) ]]; then
+      red "a block that is not run: $line"
     elif [[ $block == 1 ]]; then
       continue
-    elif [[ $line == "> "* ]]; then
-      mapfile -t want < <(grep -o '`[^`]*`' <<<"$line" | tr -d '`')
+    elif [[ $line == ">"* ]]; then
+      quote=1
+      mapfile -t -O "${#want[@]}" want < <(grep -o '`[^`]*`' <<<"$line" | tr -d '`')
     fi
     printf '%s\n' "$line" >>"$work/$name.new"
   done <"$demo"
-  if ! diff -u "$demo" "$work/$name.new"; then
-    echo "$name: the output is not the recorded one" >&2
-    exit 1
-  fi
+  ((block == 0)) || red "the last block has no end"
+  ((quote == 0)) || red "a quote has no block after it"
+  ((count > 0)) || red "no command was run"
+  diff -u "$demo" "$work/$name.new" || red "the output is not the recorded one"
+  total=$((total + count))
 done
-
-if ((count == 0)); then
-  echo "no demo was run" >&2
-  exit 1
-fi
-echo "$count commands run, every output as recorded"
+echo "$total commands run, every output as recorded"
