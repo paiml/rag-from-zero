@@ -32,7 +32,7 @@ for demo in "$root"/demos/*.md; do
   : >"$work/$name.new"
   while IFS= read -r line || [[ -n $line ]]; do
     if [[ $block == 1 && $line == "\$ "* ]]; then
-      [[ $line =~ ^..[a-z] ]] || red "not a command: $line"
+      [[ $line =~ ^..[a-z] && $line != *$'\r'* ]] || red "not a command: $line"
       ((${#line} <= 102)) || red "a command is longer than 100 characters: $line"
       printf '%s\n' "$line" >>"$work/$name.new"
       out=$(env -C "$copy" LC_ALL=C TZ=UTC sh -c "${line:2}" 2>&1 </dev/null) || true
